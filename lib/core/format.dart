@@ -3,28 +3,21 @@ const _weekdays = ['月', '火', '水', '木', '金', '土', '日'];
 String formatDate(DateTime t) =>
     '${t.month}/${t.day}(${_weekdays[t.weekday - 1]})';
 
-String formatTime(int hour, int minute) =>
-    '$hour:${minute.toString().padLeft(2, '0')}';
-
-String formatDateTime(DateTime t) =>
-    '${formatDate(t)} ${formatTime(t.hour, t.minute)}';
-
-/// e.g. `45分`, `8時間`, `1日`, `2日6時間`. Negative durations read as `0分`.
-String formatDuration(Duration d) {
-  if (d.isNegative) return '0分';
-  if (d.inHours < 1) return '${d.inMinutes}分';
-  if (d.inDays < 1) return '${d.inHours}時間';
-  final hours = d.inHours % 24;
-  return hours == 0 ? '${d.inDays}日' : '${d.inDays}日$hours時間';
+/// e.g. `45分`, `1時間5分`; less than a minute reads as `1分未満`.
+String formatMinutes(Duration d) {
+  if (d <= Duration.zero) return '0分';
+  if (d.inMinutes < 1) return '1分未満';
+  final minutes = d.inMinutes % 60;
+  if (d.inHours < 1) return '$minutes分';
+  return minutes == 0 ? '${d.inHours}時間' : '${d.inHours}時間$minutes分';
 }
 
-String formatHours(int hours) => formatDuration(Duration(hours: hours));
-
-/// Like [formatDuration] but rounded up, so a countdown never promises less
-/// time than is left.
-String formatRemaining(Duration d) {
-  final minutes = (d.inSeconds / 60).ceil();
-  return minutes < 60
-      ? formatDuration(Duration(minutes: minutes))
-      : formatDuration(Duration(hours: (minutes / 60).ceil()));
+/// e.g. `3:05`.
+String formatClock(Duration d) {
+  final seconds = d.isNegative ? 0 : d.inSeconds;
+  return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
+
+/// A countdown: shows `0:01` until the last second is really over.
+String formatCountdown(Duration d) =>
+    formatClock(Duration(seconds: (d.inMilliseconds / 1000).ceil()));
