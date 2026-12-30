@@ -211,4 +211,47 @@ void main() {
     expect(song.disposed, isTrue);
     expect(find.text('70%・区間リピート'), findsOneWidget);
   });
+  testWidgets('a fast song jumps back right at the end of its section', (
+    tester,
+  ) async {
+    installPreferences({
+      'songs_v1': jsonEncode([
+        {
+          'id': 1,
+          'title': '練習曲',
+          'fileName': '1.mp3',
+          'speedPercent': 200,
+          'loopStart': 10000,
+          'loopEnd': 10500,
+        },
+      ]),
+    });
+    await pumpApp(tester);
+    await tester.tap(find.text('曲'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('練習曲'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('再生'));
+    await tester.pump();
+    song.seeks.clear();
+
+    // 100 ms of music are left, which take 50 ms.
+    Future<void> nearEnd() async {
+      song.position.add(const Duration(milliseconds: 10400));
+      await tester.pump();
+    }
+
+    await nearEnd();
+    await tester.pump(const Duration(milliseconds: 45));
+    expect(song.seeks, isEmpty);
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(song.seeks, [const Duration(seconds: 10)]);
+
+    song.seeks.clear();
+    await nearEnd();
+    await tester.tap(find.byTooltip('一時停止'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(song.seeks, isEmpty);
+  });
 }

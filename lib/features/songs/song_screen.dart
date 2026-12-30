@@ -35,6 +35,7 @@ class _SongScreenState extends ConsumerState<SongScreen> {
   Duration _position = Duration.zero;
   Duration _length = Duration.zero;
   double? _dragged;
+  Timer? _loopTimer;
 
   Song? get _song => ref
       .read(songsProvider)
@@ -48,13 +49,14 @@ class _SongScreenState extends ConsumerState<SongScreen> {
     _lifecycle = AppLifecycleListener(onHide: _player.pause);
     _subscriptions
       ..add(_player.positions.listen(_onPosition))
-      ..add(_player.playing.listen((p) => setState(() => _playing = p)));
+      ..add(_player.playing.listen(_onPlaying));
     unawaited(_load());
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _loopTimer?.cancel();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
@@ -79,16 +81,30 @@ class _SongScreenState extends ConsumerState<SongScreen> {
     }
   }
 
+  void _onPlaying(bool playing) {
+    if (!playing) _loopTimer?.cancel();
+    setState(() => _playing = playing);
+  }
+
   void _onPosition(Duration position) {
     setState(() => _position = position);
+    _loopTimer?.cancel();
     final song = _song;
     if (song == null || !song.loops || !_playing || _jumping) return;
-    if (position >= song.loopEnd!) unawaited(_seek(song.loopStart!));
+    // Positions come up to 100 ms apart, which is 200 ms of music at double
+    // speed. Waiting for the next one would overshoot, so time the jump.
+    final left = (song.loopEnd! - position) * (100 / song.speedPercent);
+    if (left <= Duration.zero) {
+      unawaited(_seek(song.loopStart!));
+    } else {
+      _loopTimer = Timer(left, () => _seek(song.loopStart!));
+    }
   }
 
   Future<void> _seek(Duration to) async {
     // Positions from before the jump still arrive until it is done.
     _jumping = true;
+    _loopTimer?.cancel();
     try {
       await _player.seek(to);
     } finally {
@@ -130,6 +146,9 @@ class _SongScreenState extends ConsumerState<SongScreen> {
     );
     final song = _song;
     if (!saved || !mounted || song == null) return;
+    // It was timed for the old speed and section; the next position sets it
+    // again.
+    _loopTimer?.cancel();
     await _player.setSpeed(song.speedPercent / 100);
   }
 
