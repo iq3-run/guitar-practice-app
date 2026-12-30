@@ -1,4 +1,5 @@
 import 'package:guitar_practice/core/theme.dart';
+import 'package:guitar_practice/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 class GuitarPracticeApp extends StatelessWidget {
@@ -13,6 +14,6 @@ class GuitarPracticeApp extends StatelessWidget {
     locale: const Locale('ja'),
     supportedLocales: const [Locale('ja')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: const Scaffold(body: Center(child: Text('準備中'))),
+    home: const HomeScreen(),
   );
 }
