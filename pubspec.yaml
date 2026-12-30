@@ -1,0 +1,30 @@
+name: guitar_practice
+description: "ギターの練習を支えるアプリ"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  audio_session: ^0.2.4
+  file_picker: ^13.6.3
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  flutter_soloud: ^5.6.1
+  just_audio: ^0.10.6
+  material_ui: ^1.14.0
+  path_provider: ^2.1.7
+  record: ^7.2.0
+  shared_preferences: ^2.5.6
+  wakelock_plus: ^1.8.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.1.0
+  shared_preferences_platform_interface: ^2.4.2
+
+flutter:
+  uses-material-design: true
